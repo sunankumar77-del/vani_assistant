@@ -35,15 +35,20 @@ jobs:
           if [ -f android/build.gradle ]; then
             cat << 'EOF' >> android/build.gradle
           subprojects {
-              afterEvaluate { project ->
-                  if (project.hasProperty('android')) {
-                      project.android {
+              def applySdk = { proj ->
+                  if (proj.hasProperty('android')) {
+                      proj.android {
                           compileSdkVersion 35
                           defaultConfig {
                               minSdkVersion 23
                           }
                       }
                   }
+              }
+              if (project.state.executed) {
+                  applySdk(project)
+              } else {
+                  afterEvaluate { applySdk(project) }
               }
           }
           EOF
