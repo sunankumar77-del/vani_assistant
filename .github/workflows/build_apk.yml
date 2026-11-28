@@ -32,20 +32,33 @@ jobs:
           if [ ! -d android ]; then
             flutter create . --project-name vani_assistant --platforms=android
           fi
+          
+          # Force Kotlin to standard compatible 1.9.24 version in build.gradle
           if [ -f android/build.gradle ]; then
-            sed -i '/evaluationDependsOn/i \
-          subprojects {\
-              afterEvaluate { project ->\
-                  if (project.hasProperty("android")) {\
-                      project.android {\
-                          compileSdkVersion 35\
-                          defaultConfig {\
-                              minSdkVersion 23\
-                          }\
-                      }\
-                  }\
-              }\
-          }' android/build.gradle
+            sed -i 's/ext.kotlin_version = .*/ext.kotlin_version = "1.9.24"/' android/build.gradle
+            sed -i 's/kotlin_version = .*/kotlin_version = "1.9.24"/' android/build.gradle
+            
+            # Apply Sdk and Gradle dependency update
+            cat << 'EOF' >> android/build.gradle
+          subprojects {
+              def applySdk = { proj ->
+                  if (proj.hasProperty('android')) {
+                      proj.android {
+                          compileSdkVersion 35
+                          defaultConfig {
+                              minSdkVersion 23
+                              targetSdkVersion 35
+                          }
+                      }
+                  }
+              }
+              if (project.state.executed) {
+                  applySdk(project)
+              } else {
+                  afterEvaluate { applySdk(project) }
+              }
+          }
+          EOF
           fi
 
       - name: Get dependencies
