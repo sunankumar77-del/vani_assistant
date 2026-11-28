@@ -1,26 +1,20 @@
-
 name: Build Vani AI APK
 
 on:
   push:
     branches:
       - main
-
   workflow_dispatch:
-
-permissions:
-  contents: read
 
 jobs:
   build:
-    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -33,25 +27,34 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Check Flutter
-        run: flutter doctor -v
-
-      - name: Create Android files if missing
+      - name: Create Android project files
         run: |
           if [ ! -d android ]; then
             flutter create . --project-name vani_assistant --platforms=android
           fi
+          if [ -f android/build.gradle ]; then
+            sed -i '/evaluationDependsOn/i \
+          subprojects {\
+              afterEvaluate { project ->\
+                  if (project.hasProperty("android")) {\
+                      project.android {\
+                          compileSdkVersion 35\
+                          defaultConfig {\
+                              minSdkVersion 23\
+                          }\
+                      }\
+                  }\
+              }\
+          }' android/build.gradle
+          fi
 
-      - name: Get Flutter dependencies
+      - name: Get dependencies
         run: flutter pub get
-
-      - name: Clean previous build
-        run: flutter clean
 
       - name: Build Release APK
         run: flutter build apk --release
 
-      - name: Upload APK
+      - name: Upload Vani AI APK
         uses: actions/upload-artifact@v4
         with:
           name: Vani-AI-Release-APK
