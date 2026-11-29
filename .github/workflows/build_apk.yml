@@ -23,7 +23,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.5'
+          flutter-version: '3.16.9'
           channel: stable
           cache: true
 
@@ -32,34 +32,7 @@ jobs:
           if [ ! -d android ]; then
             flutter create . --project-name vani_assistant --platforms=android
           fi
-          
-          # Inject compileSdkVersion 35 before evaluationDependsOn in Groovy build.gradle
-          if [ -f android/build.gradle ]; then
-            python3 -c '
-          with open("android/build.gradle", "r") as f:
-              content = f.read()
-          patch = """
-          subprojects {
-              afterEvaluate { project ->
-                  if (project.hasProperty("android")) {
-                      project.android {
-                          compileSdkVersion 35
-                          defaultConfig {
-                              minSdkVersion 23
-                          }
-                      }
-                  }
-              }
-          }
-          """
-          if "evaluationDependsOn" in content:
-              content = content.replace("subprojects {\n    project.evaluationDependsOn(\":app\")\n}", patch + "\nsubprojects {\n    project.evaluationDependsOn(\":app\")\n}")
-          else:
-              content = content + patch
-          with open("android/build.gradle", "w") as f:
-              f.write(content)
-          '
-          fi
+          sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/g' android/app/build.gradle || true
 
       - name: Get dependencies
         run: flutter pub get
